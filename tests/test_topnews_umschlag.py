@@ -27,6 +27,8 @@ from news_monitor_mcp.api_client import UpstreamShapeError, clusters_of
 from news_monitor_mcp.models import TopNewsInput
 from news_monitor_mcp.tools.monitoring import news_top_headlines
 
+from ._tool_error import expect_tool_error
+
 _EIN_CLUSTER = [{"news": [{"title": "Bundesrat entscheidet", "publish_date": "2026-08-15", "url": "https://x"}]}]
 
 
@@ -85,7 +87,7 @@ async def test_null_cluster_sagt_es_ausdruecklich():
 
 async def test_umbenannter_umschlag_wird_als_formfehler_gemeldet():
     """Der Fall, den das Werkzeug vorher nicht von «leer» unterscheiden konnte."""
-    ergebnis = await _antwort({"topNews": [], "language": "de", "country": "ch"})
+    ergebnis = await expect_tool_error(_antwort({"topNews": [], "language": "de", "country": "ch"}))
     assert "Unerwartete Antwortform" in ergebnis, ergebnis
     assert "keine Top-Cluster" not in ergebnis, (
         "Ein umbenannter Umschlag darf nicht als «die Quelle hat nichts» durchgehen — "
@@ -110,8 +112,10 @@ async def test_json_format_meldet_den_formfehler_ebenfalls():
             client = AsyncMock()
             client.get = AsyncMock(return_value=antwort)
             fabrik.return_value = client
-            ergebnis = await news_top_headlines(
-                TopNewsInput(source_country="ch", language="de", use_cache=False, response_format="json")
+            ergebnis = await expect_tool_error(
+                news_top_headlines(
+                    TopNewsInput(source_country="ch", language="de", use_cache=False, response_format="json")
+                )
             )
     assert "Unerwartete Antwortform" in ergebnis, ergebnis
     with pytest.raises(json.JSONDecodeError):
