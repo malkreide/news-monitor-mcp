@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from typing import Annotated, Any, Union
 
 from mcp.server.mcpserver import Context, Elicit, ElicitationResult, Resolve
+from mcp.server.mcpserver.exceptions import ToolError
 
 from news_monitor_mcp.alerts import ALERTS_FILE
 from news_monitor_mcp.api_client import (
@@ -166,15 +167,17 @@ async def news_alert_check(params: CheckAlertsInput) -> str:
     """
     api_key = _check_api_key()
     if not api_key:
-        return _no_key_message("news_alert_check")
+        raise ToolError(_no_key_message("news_alert_check"))
     alerts_to_check = [_alert_manager.get(params.alert_id)] if params.alert_id else _alert_manager.list_all()
     alerts_to_check = [a for a in alerts_to_check if a is not None]
     if not alerts_to_check:
-        return "Keine Alerts zu pruefen.\n" + (
-            f"Alert-ID {params.alert_id} nicht gefunden."
-            if params.alert_id
-            else "Mit news_alert_create einen Alert erstellen."
-        )
+        if params.alert_id:
+            # Eine genannte ID, die es nicht gibt, ist ein Fehler des Aufrufs;
+            # eine leere Alert-Liste dagegen eine gueltige Auskunft.
+            raise ToolError(
+                f"Alert-ID {params.alert_id} nicht gefunden.\nnews_alert_list zum Anzeigen aller Alert-IDs."
+            )
+        return "Keine Alerts zu pruefen.\nMit news_alert_create einen Alert erstellen."
     results = []
     for alert in alerts_to_check:
         latest_dt = datetime.now()
@@ -305,7 +308,7 @@ async def news_alert_delete(
     """
     alert = _alert_manager.get(params.alert_id)
     if alert is None:
-        return f"Alert {params.alert_id} nicht gefunden.\nnews_alert_list zum Anzeigen aller Alert-IDs."
+        raise ToolError(f"Alert {params.alert_id} nicht gefunden.\nnews_alert_list zum Anzeigen aller Alert-IDs.")
     name = alert.get("name", "Unbekannt")
     decision = entscheid(bestaetigung, params.confirm)
     if decision is Entscheid.ABGELEHNT:
@@ -319,4 +322,4 @@ async def news_alert_delete(
         return (
             f"Alert **{name}** (`{params.alert_id}`) geloescht.\nVerbleibende Alerts: {len(_alert_manager.list_all())}"
         )
-    return f"Fehler beim Loeschen von Alert {params.alert_id}."
+    raise ToolError(f"Fehler beim Loeschen von Alert {params.alert_id}.")

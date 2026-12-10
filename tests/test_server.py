@@ -30,6 +30,8 @@ from news_monitor_mcp.server import (
 )
 from tests.kontingent import ueberspringe_bei_budget_antwort
 
+from ._tool_error import expect_tool_error
+
 # ---------------------------------------------------------------------------
 # Hilfsfunktionen Tests
 # ---------------------------------------------------------------------------
@@ -152,7 +154,7 @@ async def test_news_search_no_api_key():
 
         os.environ.pop("WORLD_NEWS_API_KEY", None)
         params = SearchNewsInput(query="Zürich")
-        result = await news_search(params)
+        result = await expect_tool_error(news_search(params))
         assert "WORLD_NEWS_API_KEY" in result
 
 
@@ -162,7 +164,7 @@ async def test_top_headlines_no_api_key():
 
     os.environ.pop("WORLD_NEWS_API_KEY", None)
     params = TopNewsInput()
-    result = await news_top_headlines(params)
+    result = await expect_tool_error(news_top_headlines(params))
     assert "WORLD_NEWS_API_KEY" in result
 
 
@@ -172,7 +174,7 @@ async def test_sentiment_monitor_no_api_key():
 
     os.environ.pop("WORLD_NEWS_API_KEY", None)
     params = SentimentMonitorInput(entity="Schulamt")
-    result = await news_sentiment_monitor(params)
+    result = await expect_tool_error(news_sentiment_monitor(params))
     assert "WORLD_NEWS_API_KEY" in result
 
 
@@ -1968,7 +1970,7 @@ async def test_alert_delete_nonexistent_does_not_require_confirm(tmp_path, monke
 
     monkeypatch.setattr(_app, "_alert_manager", mgr)
     monkeypatch.setattr(_tools_alerts, "_alert_manager", mgr)
-    result = await news_alert_delete(DeleteAlertInput(alert_id="alert_doesnotexist"))
+    result = await expect_tool_error(news_alert_delete(DeleteAlertInput(alert_id="alert_doesnotexist")))
     assert "nicht gefunden" in result
 
 

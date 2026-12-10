@@ -9,6 +9,8 @@ import json
 from datetime import datetime, timedelta
 from typing import Any
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from news_monitor_mcp.api_client import (
     UpstreamShapeError,
     _auth_headers,
@@ -62,7 +64,7 @@ async def news_search(params: SearchNewsInput) -> str:
     """
     api_key = _check_api_key()
     if not api_key:
-        return _no_key_message("news_search")
+        raise ToolError(_no_key_message("news_search"))
     cache_params = {
         "q": params.query,
         "lang": params.language,
@@ -109,11 +111,11 @@ async def news_search(params: SearchNewsInput) -> str:
             if params.use_cache:
                 _cache.set("search", cache_params, data)
         except Exception as e:
-            return _handle_api_error(e)
+            raise ToolError(_handle_api_error(e)) from e
     try:
         articles = articles_of(data, "/search-news")
     except UpstreamShapeError as e:
-        return _handle_api_error(e)
+        raise ToolError(_handle_api_error(e)) from e
     total = data.get("available", 0)
     if params.response_format == ResponseFormat.JSON:
         return json.dumps(
@@ -158,7 +160,7 @@ async def news_top_headlines(params: TopNewsInput) -> str:
     """
     api_key = _check_api_key()
     if not api_key:
-        return _no_key_message("news_top_headlines")
+        raise ToolError(_no_key_message("news_top_headlines"))
     cache_params = {"sc": params.source_country, "lang": params.language, "date": params.date, "n": params.number}
     cache_info = ""
     data = None
@@ -181,14 +183,14 @@ async def news_top_headlines(params: TopNewsInput) -> str:
             if params.use_cache:
                 _cache.set("headlines", cache_params, data)
         except Exception as e:
-            return _handle_api_error(e)
+            raise ToolError(_handle_api_error(e)) from e
     # Nicht `data.get("top_news", [])`: Das beantwortet «die Quelle fuehrt hier
     # gerade nichts» und «die Quelle antwortet anders» mit derselben leeren
     # Liste. Am 15.8.2026 war der Unterschied der Ausgabe nicht anzusehen.
     try:
         clusters = clusters_of(data, "/top-news")
     except UpstreamShapeError as e:
-        return _handle_api_error(e)
+        raise ToolError(_handle_api_error(e)) from e
     if params.response_format == ResponseFormat.JSON:
         return json.dumps(
             {
@@ -268,7 +270,7 @@ async def news_sentiment_monitor(params: SentimentMonitorInput) -> str:
     """
     api_key = _check_api_key()
     if not api_key:
-        return _no_key_message("news_sentiment_monitor")
+        raise ToolError(_no_key_message("news_sentiment_monitor"))
     latest_dt = datetime.now()
     earliest_dt = latest_dt - timedelta(days=params.days_back)
     cache_params = {
@@ -304,11 +306,11 @@ async def news_sentiment_monitor(params: SentimentMonitorInput) -> str:
             if params.use_cache:
                 _cache.set("sentiment", cache_params, data)
         except Exception as e:
-            return _handle_api_error(e)
+            raise ToolError(_handle_api_error(e)) from e
     try:
         articles = articles_of(data, "/search-news")
     except UpstreamShapeError as e:
-        return _handle_api_error(e)
+        raise ToolError(_handle_api_error(e)) from e
     total_available = data.get("available", 0)
     sentiments = [a["sentiment"] for a in articles if a.get("sentiment") is not None]
     positive = [s for s in sentiments if s > 0.1]
@@ -383,7 +385,7 @@ async def news_media_briefing(params: MediaBriefingInput) -> str:
     """
     api_key = _check_api_key()
     if not api_key:
-        return _no_key_message("news_media_briefing")
+        raise ToolError(_no_key_message("news_media_briefing"))
     latest_dt = datetime.now()
     earliest_dt = latest_dt - timedelta(days=params.days_back)
     lines = [
@@ -426,7 +428,7 @@ async def news_media_briefing(params: MediaBriefingInput) -> str:
         try:
             articles = articles_of(data, "/search-news")
         except UpstreamShapeError as e:
-            return _handle_api_error(e)
+            raise ToolError(_handle_api_error(e)) from e
         total = data.get("available", 0)
         avg = _calc_avg_sentiment(articles)
         label = _sentiment_label(avg)
@@ -467,7 +469,7 @@ async def news_retrieve_article(params: RetrieveArticleInput) -> str:
     """
     api_key = _check_api_key()
     if not api_key:
-        return _no_key_message("news_retrieve_article")
+        raise ToolError(_no_key_message("news_retrieve_article"))
     cache_params = {"id": params.article_id}
     data = None
     if params.use_cache:
@@ -482,11 +484,11 @@ async def news_retrieve_article(params: RetrieveArticleInput) -> str:
             if params.use_cache:
                 _cache.set("article", cache_params, data)
         except Exception as e:
-            return _handle_api_error(e)
+            raise ToolError(_handle_api_error(e)) from e
     try:
         news_list = articles_of(data, "/retrieve-news")
     except UpstreamShapeError as e:
-        return _handle_api_error(e)
+        raise ToolError(_handle_api_error(e)) from e
     if not news_list:
         return f"Kein Artikel mit ID {params.article_id} gefunden."
     article = news_list[0]
@@ -525,7 +527,7 @@ async def news_search_sources(params: SearchSourcesInput) -> str:
     """
     api_key = _check_api_key()
     if not api_key:
-        return _no_key_message("news_search_sources")
+        raise ToolError(_no_key_message("news_search_sources"))
     cache_params = {"name": params.name, "country": params.country, "lang": params.language, "n": params.number}
     data = None
     if params.use_cache:
@@ -545,7 +547,7 @@ async def news_search_sources(params: SearchSourcesInput) -> str:
             if params.use_cache:
                 _cache.set("sources", cache_params, data)
         except Exception as e:
-            return _handle_api_error(e)
+            raise ToolError(_handle_api_error(e)) from e
     sources = data.get("news_sources", [])
     if params.response_format == ResponseFormat.JSON:
         return json.dumps({"anzahl": len(sources), "quellen": sources}, ensure_ascii=False, indent=2)
@@ -580,7 +582,7 @@ async def news_front_pages(params: FrontPagesInput) -> str:
     """
     api_key = _check_api_key()
     if not api_key:
-        return _no_key_message("news_front_pages")
+        raise ToolError(_no_key_message("news_front_pages"))
     cache_params = {"sc": params.source_country, "sn": params.source_name, "date": params.date}
     data = None
     if params.use_cache:
@@ -598,7 +600,7 @@ async def news_front_pages(params: FrontPagesInput) -> str:
             if params.use_cache:
                 _cache.set("front_pages", cache_params, data)
         except Exception as e:
-            return _handle_api_error(e)
+            raise ToolError(_handle_api_error(e)) from e
     front_pages = data.get("front_pages", [])
     if params.response_format == ResponseFormat.JSON:
         return json.dumps(
@@ -640,7 +642,7 @@ async def news_trend_radar(params: TrendRadarInput) -> str:
     """
     api_key = _check_api_key()
     if not api_key:
-        return _no_key_message("news_trend_radar")
+        raise ToolError(_no_key_message("news_trend_radar"))
     latest_dt = datetime.now()
     earliest_dt = latest_dt - timedelta(days=params.days_back)
     cache_params = {
@@ -672,11 +674,11 @@ async def news_trend_radar(params: TrendRadarInput) -> str:
             if params.use_cache:
                 _cache.set("trend", cache_params, data)
         except Exception as e:
-            return _handle_api_error(e)
+            raise ToolError(_handle_api_error(e)) from e
     try:
         articles = articles_of(data, "/search-news")
     except UpstreamShapeError as e:
-        return _handle_api_error(e)
+        raise ToolError(_handle_api_error(e)) from e
     total = data.get("available", 0)
     if params.response_format == ResponseFormat.JSON:
         return json.dumps(
@@ -719,7 +721,7 @@ async def news_geo_search(params: GeoNewsInput) -> str:
     """
     api_key = _check_api_key()
     if not api_key:
-        return _no_key_message("news_geo_search")
+        raise ToolError(_no_key_message("news_geo_search"))
     search_text = f"{params.location} {params.query}" if params.query else params.location
     latest_dt = datetime.now()
     earliest_dt = latest_dt - timedelta(days=params.days_back)
@@ -752,11 +754,11 @@ async def news_geo_search(params: GeoNewsInput) -> str:
             if params.use_cache:
                 _cache.set("geo", cache_params, data)
         except Exception as e:
-            return _handle_api_error(e)
+            raise ToolError(_handle_api_error(e)) from e
     try:
         articles = articles_of(data, "/search-news")
     except UpstreamShapeError as e:
-        return _handle_api_error(e)
+        raise ToolError(_handle_api_error(e)) from e
     total = data.get("available", 0)
     if params.response_format == ResponseFormat.JSON:
         return json.dumps(

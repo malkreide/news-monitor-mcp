@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Fehler kommen als `isError: true`.** Fehlender `WORLD_NEWS_API_KEY`,
+  Transport- und HTTP-Fehler, eine unerwartete Antwortform der WorldNewsAPI
+  sowie eine unbekannte Alert-ID kamen bisher als gewoehnliches Ergebnis
+  zurueck. Ein Client, der nur das Flag liest (Shell-Pipeline ueber mcpfs,
+  Wiederholungsschleife), hielt sie fuer eine Antwort. Die Pfade werfen jetzt
+  `ToolError`; der Text bleibt gleich. Eine leere Alert-Liste, «Abgebrochen»
+  und «Bestaetigung erforderlich» bleiben Ergebnisse, ebenso ein einzelnes
+  gescheitertes Thema im Medienbriefing und ein einzelner Alert in
+  `news_alert_check`. `tests/test_is_error.py` prueft das ueber einen echten
+  Client.
+
 ## [0.4.0] - 2026-09-27
 
 Minor statt Patch, weil sich das Verhalten zweier Tools aendert: ein
